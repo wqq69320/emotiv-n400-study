@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+PSYCHOPY_APP=${PSYCHOPY_APP:-/Applications/PsychoPy.app}
+PYTHON_BIN="$PSYCHOPY_APP/Contents/MacOS/python"
+PYTHON_HOME="$PSYCHOPY_APP/Contents/Resources"
+
+if [[ ! -x "$PYTHON_BIN" ]]; then
+  printf 'PsychoPy Python을 찾을 수 없습니다: %s\n' "$PYTHON_BIN" >&2
+  exit 2
+fi
+
+export PYTHONHOME="$PYTHON_HOME"
+export PYTHONPATH="$ROOT_DIR/src${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PYTHON_BIN" "$@"

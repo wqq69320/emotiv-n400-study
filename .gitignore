@@ -1,0 +1,23 @@
+.DS_Store
+.idea/
+.vscode/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Human-subject data and runtime outputs must never enter Git.
+data/sourcedata/**
+data/derivatives/**
+data/recovered/**
+data/mock/**
+logs/**
+!data/sourcedata/.gitkeep
+!data/derivatives/.gitkeep
+!logs/.gitkeep
+
+# Local operator configuration may contain participant/session identifiers.
+config/experiment.local.toml
+.runtime/

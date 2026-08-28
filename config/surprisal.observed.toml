@@ -1,0 +1,25 @@
+[study]
+stimuli_path = "stimuli/fixed_sentence_order.csv"
+model_ready_path = "data/derivatives/model-ready-observed/observed-v001/all_epochs_with_qc.tsv"
+expected_main_trials = 120
+
+[model]
+# This frozen base model fits the study Mac's 16 GB unified-memory limit. The CLI accepts
+# a different model/revision for a later sensitivity analysis without changing the contract.
+model_id = "Qwen/Qwen3-1.7B-Base"
+revision = "ea980cb0a6c2ae4b936e82123acc929f1cec04c1"
+device = "auto"
+dtype = "float16"
+batch_size = 4
+
+[scoring]
+output_root = "data/derivatives/surprisal-observed/surprisal-v001"
+continuation_prefix = " "
+log_base = "natural"
+
+[analysis]
+output_root = "data/derivatives/results-surprisal-observed/surprisal-v001"
+random_seed = 20260828
+item_folds = 5
+ridge_alpha = 1.0
+permutations = 1000

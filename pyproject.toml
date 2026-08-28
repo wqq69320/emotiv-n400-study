@@ -1,0 +1,68 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "brainviz-n400-study"
+version = "0.1.0"
+description = "EMOTIV, PsychoPy, LSL, and XDF acquisition tools for an N400/P600 study"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  "numpy>=2.0,<3",
+  "pyxdf>=1.17,<2",
+]
+
+[project.optional-dependencies]
+live = ["pylsl>=1.18,<2"]
+analysis = [
+  "matplotlib>=3.9,<4",
+  "mne>=1.9,<2",
+  "pandas>=2.2,<3",
+  "scikit-learn>=1.5,<2",
+  "scipy>=1.14,<2",
+]
+llm = [
+  "accelerate>=1,<2",
+  "safetensors>=0.4,<1",
+  "torch>=2.5,<3",
+  "transformers>=4.51,<5",
+]
+dev = [
+  "pytest>=8,<9",
+  "ruff>=0.12,<1",
+]
+
+[project.scripts]
+brainviz-check = "brainviz_study.environment:main"
+brainviz-experiment = "brainviz_study.experiment:main"
+brainviz-lsl-smoke = "brainviz_study.lsl_smoke:main"
+brainviz-timing-check = "brainviz_study.timing_validation:main"
+brainviz-xdf-qc = "brainviz_study.xdf_qc:main"
+brainviz-preprocess = "brainviz_study.preprocessing:main"
+brainviz-cohort = "brainviz_study.cohort:main"
+brainviz-model-dataset = "brainviz_study.model_dataset:main"
+brainviz-import-video-annotations = "brainviz_study.video_annotation_import:main"
+brainviz-generate-mock-xdf = "brainviz_study.mock_xdf:main"
+brainviz-results-report = "brainviz_study.results_report:main"
+brainviz-xdf-repair = "brainviz_study.xdf_repair:main"
+brainviz-observed-summary = "brainviz_study.observed_summary:main"
+brainviz-classifier-v2 = "brainviz_study.classifier_v2:main"
+brainviz-final-package = "brainviz_study.final_outputs:main"
+brainviz-surprisal-score = "brainviz_study.surprisal:main"
+brainviz-surprisal-analysis = "brainviz_study.surprisal_analysis:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

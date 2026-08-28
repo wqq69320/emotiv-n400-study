@@ -1,0 +1,46 @@
+[study]
+task = "sentence"
+stimuli_path = "stimuli/fixed_sentence_order.csv"
+
+[display]
+full_screen = true
+screen = 0
+monitor_name = "BrainVizMacBook"
+background_color = [-0.9, -0.9, -0.9]
+text_color = [0.9, 0.9, 0.9]
+font = "Apple SD Gothic Neo"
+text_height = 0.080
+expected_refresh_hz = 60.0
+refresh_tolerance_hz = 2.0
+show_photodiode_patch = false
+
+[timing]
+fixation_sec = 0.6
+segment_sec = 0.45
+inter_segment_blank_sec = 0.10
+post_sentence_blank_sec = 0.50
+practice_feedback_sec = 0.80
+response_timeout_sec = 4.0
+break_every_trials = 20
+rest_duration_sec = 20.0
+
+[response]
+yes_key = "j"
+no_key = "f"
+continue_key = "space"
+abort_key = "escape"
+
+[lsl]
+marker_stream_name = "BrainVizMarkers"
+marker_stream_type = "Markers"
+marker_source_id = "brainviz-n400-marker-v1"
+expected_eeg_stream_name = "EmotivDataStream-EEG"
+resolve_timeout_sec = 5.0
+require_eeg_stream = true
+
+[labrecorder]
+auto_control = true
+host = "127.0.0.1"
+port = 22345
+study_root = "data/sourcedata"
+start_settle_sec = 1.0

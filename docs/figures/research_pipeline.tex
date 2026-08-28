@@ -1,0 +1,202 @@
+\documentclass[tikz,border=8pt]{standalone}
+
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{microtype}
+\usetikzlibrary{arrows.meta,backgrounds,calc,positioning}
+
+\definecolor{Ink}{HTML}{1C2A33}
+\definecolor{Muted}{HTML}{61717D}
+\definecolor{Grid}{HTML}{D5DEE3}
+\definecolor{Panel}{HTML}{F7F9FA}
+\definecolor{Acquisition}{HTML}{D69B12}
+\definecolor{Sync}{HTML}{1889A6}
+\definecolor{Prep}{HTML}{2F9466}
+\definecolor{Analysis}{HTML}{78549A}
+\definecolor{Output}{HTML}{C84C5C}
+
+\tikzset{
+  panel/.style={
+    draw=Grid,
+    fill=Panel,
+    line width=0.7pt,
+    rounded corners=2pt
+  },
+  box/.style={
+    draw=Ink!42,
+    fill=white,
+    line width=0.7pt,
+    rounded corners=1.5pt,
+    text=Ink,
+    text width=3.45cm,
+    minimum height=1.42cm,
+    align=left,
+    inner xsep=7pt,
+    inner ysep=5.5pt,
+    font=\fontsize{7.6}{9.0}\selectfont
+  },
+  acquisition box/.style={box, draw=Acquisition!78, fill=Acquisition!5},
+  sync box/.style={box, draw=Sync!78, fill=Sync!5},
+  prep box/.style={box, draw=Prep!78, fill=Prep!5},
+  analysis box/.style={box, draw=Analysis!78, fill=Analysis!5},
+  output box/.style={box, draw=Output!78, fill=Output!5},
+  flow/.style={
+    -{Latex[length=2.1mm,width=1.45mm]},
+    draw=Ink!72,
+    line width=0.82pt,
+    rounded corners=2pt
+  },
+  merge/.style={draw=Ink!72, line width=0.82pt, rounded corners=2pt},
+  stage label/.style={font=\fontsize{7.2}{8.6}\selectfont\bfseries, align=left},
+  note/.style={font=\fontsize{7.0}{8.4}\selectfont, text=Muted, align=center}
+}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % A fixed bounding box keeps slide and README renders stable across TeX versions.
+  \path[use as bounding box] (-2.55,-5.62) rectangle (23.22,4.72);
+
+  \begin{scope}[on background layer]
+    \path[panel] (-2.28,-4.88) rectangle (2.28,3.43);
+    \path[panel] (2.92,-4.88) rectangle (7.48,3.43);
+    \path[panel] (8.12,-4.88) rectangle (12.68,3.43);
+    \path[panel] (13.32,-4.88) rectangle (17.88,3.43);
+    \path[panel] (18.52,-4.88) rectangle (23.08,3.43);
+  \end{scope}
+
+  \node[anchor=west, font=\fontsize{13.5}{15.5}\selectfont\bfseries, text=Ink]
+    at (-2.28,4.25) {End-to-end EEG language-study pipeline};
+  \node[anchor=east, font=\fontsize{7.4}{8.8}\selectfont, text=Muted]
+    at (23.08,4.23) {Observed EPOC X cohort (n=6)};
+
+  \node[stage label, text=Acquisition, anchor=west] at (-2.08,3.04)
+    {A\quad STIMULUS \& ACQUISITION};
+  \node[stage label, text=Sync, anchor=west] at (3.12,3.04)
+    {B\quad SYNCHRONIZATION \& QC};
+  \node[stage label, text=Prep, anchor=west] at (8.32,3.04)
+    {C\quad PREPROCESSING};
+  \node[stage label, text=Analysis, anchor=west] at (13.52,3.04)
+    {D\quad ANALYSES};
+  \node[stage label, text=Output, anchor=west] at (18.72,3.04)
+    {E\quad INFERENCE \& OUTPUTS};
+
+  \node[acquisition box] (stimulus) at (0,2.02) {
+    \textbf{Stimulus design}\\
+    30 item frames; 4 conditions\\
+    120 fixed-order trials
+  };
+  \node[acquisition box] (psychopy) at (0,0.07) {
+    \textbf{PsychoPy RSVP}\\
+    450 ms word + 100 ms blank\\
+    flip-locked JSON markers
+  };
+  \node[acquisition box] (epoc) at (0,-1.88) {
+    \textbf{EPOC X EEG}\\
+    14 electrodes at 128 Hz\\
+    EmotivPRO LSL outlet
+  };
+  \node[acquisition box] (video) at (0,-3.83) {
+    \textbf{Consented video}\\
+    participant movement\\
+    and rest periods
+  };
+
+  \node[sync box] (xdf) at (5.2,1.43) {
+    \textbf{Synchronized XDF}\\
+    EEG + BrainVizMarkers\\
+    shared LSL \texttt{time\_stamps}
+  };
+  \node[sync box] (timingqc) at (5.2,-0.83) {
+    \textbf{Timing \& stream QC}\\
+    channel/rate/completeness\\
+    marker-to-sample offset
+  };
+  \node[sync box] (provenance) at (5.2,-2.75) {
+    \textbf{Raw provenance}\\
+    events TSV + run JSON\\
+    framing recovery tracked
+  };
+
+  \node[prep box] (mne) at (10.4,1.95) {
+    \textbf{MNE preprocessing}\\
+    0.1--30 Hz; average reference\\
+    -0.2 to 1.0 s epochs
+  };
+  \node[prep box] (ready) at (10.4,-0.16) {
+    \textbf{Model-ready trials}\\
+    fixed artifact + movement QC\\
+    target and predicate windows
+  };
+  \node[prep box] (coding) at (10.4,-3.78) {
+    \textbf{Manual video coding}\\
+    \texttt{BLOCK\_START} alignment\\
+    padded exclusion intervals
+  };
+
+  \node[analysis box] (erp) at (15.6,1.95) {
+    \textbf{ERP inference}\\
+    N400: 300--500 ms\\
+    P600: 500--800 ms
+  };
+  \node[analysis box] (classifier) at (15.6,-0.16) {
+    \textbf{V2 classifier}\\
+    ROI logistic; nested LOSO\\
+    item and pseudo-trial stress tests
+  };
+  \node[analysis box] (surprisal) at (15.6,-2.55) {
+    \textbf{Frozen-LM surprisal}\\
+    Qwen3-1.7B-Base target score\\
+    held-out-item N400 test
+  };
+
+  \node[output box] (inference) at (20.8,1.15) {
+    \textbf{Participant-level inference}\\
+    \textit{t} 95\% CI + exact sign-flip\\
+    shared-stimulus permutation
+  };
+  \node[output box] (results) at (20.8,-1.16) {
+    \textbf{Versioned research outputs}\\
+    tables + publication figures\\
+    manifests + SHA-256 hashes
+  };
+  \node[output box, minimum height=1.15cm] (delivery) at (20.8,-3.37) {
+    \textbf{Reproducible delivery}\\
+    slide assets + README figure\\
+    machine-readable results
+  };
+
+  % Acquisition and common-clock recording.
+  \draw[flow] (stimulus.south) -- (psychopy.north);
+  \draw[flow] (psychopy.east) -- (xdf.north west);
+  \draw[flow] (epoc.east) -- (xdf.south west);
+  \draw[flow] (xdf.south) -- (timingqc.north);
+  \draw[flow] (timingqc.south) -- (provenance.north);
+
+  % EEG preprocessing and independent movement annotation.
+  \draw[flow] (timingqc.east) -- (mne.west);
+  \draw[flow] (mne.south) -- (ready.north);
+  \draw[flow] (video.east) -- (coding.west);
+  \draw[flow] (coding.north) -- (ready.south);
+
+  % One frozen trial table feeds all analysis branches.
+  \coordinate (analysisHub) at (12.98,-0.16);
+  \draw[merge] (ready.east) -- (analysisHub);
+  \draw[flow] (analysisHub) |- (erp.west);
+  \draw[flow] (analysisHub) -- (classifier.west);
+  \draw[flow] (analysisHub) |- (surprisal.west);
+
+  % Analysis results converge only at participant-level inference.
+  \draw[flow] (erp.east) -- (inference.north west);
+  \draw[flow] (classifier.east) -- (inference.west);
+  \draw[flow] (surprisal.east) -- (inference.south west);
+  \draw[flow] (inference.south) -- (results.north);
+  \draw[flow] (results.south) -- (delivery.north);
+
+  \node[note] at (10.4,-5.27) {
+    Raw XDF and video are never overwritten\quad\textbullet\quad
+    ERP is primary; classifier and surprisal analyses are post-hoc exploratory\quad\textbullet\quad
+    participant is the population unit
+  };
+\end{tikzpicture}
+\end{document}

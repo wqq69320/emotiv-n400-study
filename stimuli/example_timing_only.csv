@@ -1,0 +1,7 @@
+trial_id,item_id,list_id,condition,segments,target_position,prompt,correct_key,is_practice,presentation_order
+timing-001,timing-item-001,A,timing_only,오늘|아침에는|따뜻한|차를|마셨다.,4,문장의 주인공이 차를 마셨습니까?,j,true,1
+timing-002,timing-item-002,A,timing_only,학생은|도서관에서|새로운|책을|읽었다.,4,학생이 책을 읽었습니까?,j,true,2
+timing-003,timing-item-003,A,timing_only,저녁이|되자|창밖에|비가|내렸다.,4,창밖에 눈이 내렸습니까?,f,false,3
+timing-004,timing-item-004,A,timing_only,친구는|주말에|공원에서|천천히|걸었다.,3,친구가 공원에 갔습니까?,j,false,4
+timing-005,timing-item-005,A,timing_only,연구자는|화면에|나타난|단어를|확인했다.,4,연구자가 단어를 확인했습니까?,j,false,5
+timing-006,timing-item-006,A,timing_only,회의가|끝난|뒤에|조용히|문을|닫았다.,5,회의 전에 문을 닫았습니까?,f,false,6

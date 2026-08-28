@@ -1,0 +1,53 @@
+[study]
+stimuli_path = "stimuli/fixed_sentence_order.csv"
+sourcedata_root = "data/sourcedata"
+derivatives_root = "data/derivatives/preprocessing-observed"
+expected_main_trials = 120
+expected_sampling_rate_hz = 128.0
+
+[preprocessing]
+highpass_hz = 0.1
+lowpass_hz = 30.0
+reference = "average"
+reject_peak_to_peak_uv = 250.0
+flat_peak_to_peak_uv = 0.5
+
+[epochs]
+tmin_sec = -0.2
+tmax_sec = 1.0
+baseline_tmin_sec = -0.2
+baseline_tmax_sec = 0.0
+
+[observer_annotations]
+reference = "block_start"
+pre_padding_sec = 0.5
+post_padding_sec = 1.0
+alignment_uncertainty_sec = 0.05
+
+[windows.n400]
+anchor = "target"
+tmin_sec = 0.3
+tmax_sec = 0.5
+channels = ["P7", "P8", "O1", "O2"]
+
+[windows.p600]
+anchor = "predicate"
+tmin_sec = 0.5
+tmax_sec = 0.8
+channels = ["P7", "P8", "O1", "O2"]
+
+[conditions.SET_A]
+semantic_fit = "low"
+grammar = "normal"
+
+[conditions.SET_B]
+semantic_fit = "low"
+grammar = "violation"
+
+[conditions.SET_C]
+semantic_fit = "high"
+grammar = "violation"
+
+[conditions.SET_D]
+semantic_fit = "high"
+grammar = "normal"
