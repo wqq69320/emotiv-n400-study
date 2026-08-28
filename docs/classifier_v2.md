@@ -1,57 +1,47 @@
-# Classifier V2 탐색 파이프라인
+# Classifier V2 Exploratory Pipeline
 
-## 목적
+## Purpose
 
-V1 분류기는 사전 시간창의 14채널을 네 구간으로 나눈 56개 특징과
-`LogisticRegression(C=0.5)`을 사용했다. V2는 같은 movement-QC epoch를 사용하되,
-ERP 가설에 맞는 저차원 특징과 강한 규제를 별도 산출물로 비교한다. V1 결과는
-수정하거나 덮어쓰지 않는다.
+The V1 classifier used 56 features formed by dividing the preregistered time window into four bins across 14 channels, together with `LogisticRegression(C=0.5)`. V2 uses the same movement-QC epochs but compares lower-dimensional, ERP-hypothesis-aligned features under stronger regularization in separate outputs. It does not modify or overwrite V1 results.
 
-V2는 `observed-v001` 결과를 확인한 뒤 설계했으므로 모두 **post-hoc exploratory**다.
-독립 참가자 자료 없이 confirmatory 성능으로 보고하지 않는다.
+V2 was designed after inspecting the `observed-v001` results, so every V2 analysis is **post-hoc exploratory**. Its performance must not be reported as confirmatory without an independent participant sample.
 
-## 모델
+## Models
 
-| 모델 | 특징 | 새 참가자 calibration | C |
+| Model | Features | New-participant calibration | C |
 |---|---|---|---|
-| `roi_mean_uncalibrated` | 사전 ROI와 전체 시간창 평균 1개 | 없음 | 0.001 고정 |
-| `roi_mean_batch_centered` | ROI 평균 1개 | 라벨 없는 session 평균 제거 | 0.001 고정 |
-| `roi_time_bins_batch_zscore_nested` | ROI 평균 4개 시간 bin | 라벨 없는 session z-score | inner LOSO |
-| `all_channel_bins_batch_zscore_nested` | 14채널 x 4개 시간 bin | 라벨 없는 session z-score | inner LOSO |
+| `roi_mean_uncalibrated` | One mean across the preregistered ROI and full time window | None | Fixed at 0.001 |
+| `roi_mean_batch_centered` | One ROI mean | Remove the unlabeled session mean | Fixed at 0.001 |
+| `roi_time_bins_batch_zscore_nested` | ROI means in four time bins | Unlabeled session z-score | Inner LOSO |
+| `all_channel_bins_batch_zscore_nested` | 14 channels x four time bins | Unlabeled session z-score | Inner LOSO |
 
-주 모델은 `roi_mean_uncalibrated`다. N400은 `P7/P8/O1/O2`, 300-500 ms이고
-P600은 같은 ROI의 500-800 ms다. 이는 `config/analysis.observed.toml`에서 읽는다.
+The primary model is `roi_mean_uncalibrated`. The N400 uses `P7/P8/O1/O2` from 300-500 ms, and the P600 uses the same ROI from 500-800 ms. These definitions are read from `config/analysis.observed.toml`.
 
-## 검증 계약
+## Validation Contract
 
-- 바깥 평가는 참가자 한 명 전체를 제외하는 LOSO다.
-- 조정 가능한 모델의 `C`는 바깥 학습 참가자 안에서 inner LOSO로 선택한다.
-- 주 지표는 참가자별 balanced accuracy의 단순 평균인 macro participant BA다.
-- 인구 일반화 검정은 참가자 BA와 0.5 차이의 exact sign-flip을 사용한다.
-- 자극 검정은 동일 item의 factorial pair를 모든 참가자에서 함께 뒤집는다.
-- 별도 stress test는 한 참가자와 item fold 하나를 학습에서 동시에 제외한다.
-- 모든 참가자가 동일한 자극 순서를 본 한계는 그대로 명시한다.
+- Each outer evaluation fold holds out one participant in full (LOSO).
+- For tunable models, `C` is selected through inner LOSO using only participants in the outer training set.
+- The primary metric is macro participant balanced accuracy: the unweighted mean of participant-level balanced accuracy.
+- The population-generalization test uses an exact sign-flip test on each participant's balanced-accuracy difference from 0.5.
+- The item test jointly flips factorial pairs of the same item across all participants.
+- A separate stress test simultaneously excludes one participant and one item fold from training.
+- Reports explicitly retain the limitation that every participant saw the stimuli in the same order.
 
-trial을 임의로 train/test에 섞는 평가는 만들지 않는다. 같은 참가자의 EEG 특성이
-양쪽에 들어가면 성능이 과대평가될 수 있기 때문이다.
+The pipeline does not create an evaluation that randomly mixes trials between training and test sets. Allowing EEG characteristics from the same participant into both partitions could inflate performance.
 
-## Pseudo-trial
+## Pseudo-Trials
 
-무보정 주 모델과 batch-centered ROI 모델 각각에서 같은 참가자와 class의 5개 또는
-10개 trial을 겹치지 않게 평균한 뒤 LOSO를 반복한다. batch-centered 결과는 라벨 없는
-전체 session을 calibration에 사용할 수 있는 경우에만 적용한다. 한 반복 안에서는 원
-trial을 한 번만 쓰지만 반복 사이에는 다시 사용한다. 따라서 반복 점수를 독립 표본이나
-추가 참가자로 세지 않는다.
+For both the uncalibrated primary model and the batch-centered ROI model, the pipeline averages non-overlapping groups of either 5 or 10 trials from the same participant and class, then repeats LOSO evaluation. The batch-centered result applies only when the entire unlabeled session can be used for calibration. Each source trial is used at most once within a repetition but can be used again in another repetition. Repeated scores therefore do not represent independent observations or additional participants.
 
-## 실행
+## Execution
 
-전체 관측자료 파이프라인에는 V2가 포함되어 있다.
+V2 is included in the complete observed-data pipeline:
 
 ```bash
 ./scripts/run_observed_analysis.command observed-v002 video-v001
 ```
 
-기존 분석 ID에 V2만 추가할 때는 다음을 실행한다.
+To add only V2 to an existing analysis ID, run:
 
 ```bash
 .venv/bin/brainviz-classifier-v2 \
@@ -64,13 +54,12 @@ trial을 한 번만 쓰지만 반복 사이에는 다시 사용한다. 따라서
   --pseudotrial-repeats 200
 ```
 
-## 산출물
+## Outputs
 
-- `classifier_v2_metrics.json`: 전체 규칙, 모델, 검정, null 분포
-- `classifier_v2_fold_metrics.tsv`: 참가자별 성능
-- `classifier_v2_predictions.tsv`: trial별 out-of-fold 예측
-- `classifier_v2_summary.md`: 발표 및 검토용 요약
-- `classifier_v2_benchmark.png/.svg`: 모델, 일반화, pseudo-trial 비교
+- `classifier_v2_metrics.json`: complete rules, models, tests, and null distributions
+- `classifier_v2_fold_metrics.tsv`: participant-level performance
+- `classifier_v2_predictions.tsv`: trial-level out-of-fold predictions
+- `classifier_v2_summary.md`: summary for presentation and review
+- `classifier_v2_benchmark.png/.svg`: comparison of models, generalization tests, and pseudo-trials
 
-성능이 높은 후보만 골라 주 결과로 바꾸지 않는다. 모든 후보와 참가자별 fold를 함께
-보존하고, 최종 연구 결론은 ERP와 참가자 수준 추론을 우선한다.
+Do not select only the best-performing candidate and promote it to the primary result. Preserve every candidate and participant fold together, and prioritize ERP and participant-level inference in the final research conclusions.

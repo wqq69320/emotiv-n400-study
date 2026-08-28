@@ -1,49 +1,49 @@
-# EEG 분석 파이프라인
+# EEG Analysis Pipeline
 
-## 1. 분석 범위
+## 1. Analysis Scope
 
-이 파이프라인은 EPOC X와 PsychoPy marker가 함께 든 XDF를 수정하지 않고 다음 derivative를 생성합니다.
+Without modifying the XDF files containing EPOC X EEG and PsychoPy markers, this pipeline generates the following derivatives:
 
 ```text
 XDF
-  -> EEG/marker stream 명시적 선택
-  -> 14개 EPOC X 전극 추출 및 uV -> V 변환
+  -> explicit EEG/marker stream selection
+  -> extraction of 14 EPOC X electrodes and uV -> V conversion
   -> MNE RawArray + standard 10-20 montage
   -> 0.1-30 Hz zero-phase FIR filter
   -> average reference
-  -> target/predicate epoch
-  -> 고정 peak-to-peak/flat artifact rejection
-  -> trial amplitude, condition ERP, participant QC
-  -> cohort descriptive contrasts와 leave-one-participant-out 결과
+  -> target/predicate epochs
+  -> fixed peak-to-peak/flat artifact rejection
+  -> trial amplitudes, condition ERPs, participant QC
+  -> cohort descriptive contrasts and leave-one-participant-out results
 ```
 
-원본은 `data/sourcedata/`, 모든 결과는 `data/derivatives/`에 두며 둘 다 Git에서 제외됩니다.
+Source data remain under `data/sourcedata/`, and all results are written under `data/derivatives/`. Both directories are excluded from Git.
 
-## 2. 분석 anchor
+## 2. Analysis Anchors
 
-현재 한 segment는 450 ms 제시되고 100 ms 공백 뒤 다음 segment가 시작합니다. 따라서 표적어 onset 후 550 ms부터 다음 단어 ERP가 겹칩니다.
+Each segment is currently displayed for 450 ms, followed by a 100 ms blank interval before the next segment begins. The ERP for the next word therefore begins to overlap 550 ms after target-word onset.
 
-| 분석 | anchor | 시간창 | 기본 ROI |
+| Analysis | Anchor | Time window | Default ROI |
 |---|---|---:|---|
 | N400 | `TARGET_ONSET` | 300-500 ms | P7, P8, O1, O2 |
-| P600 | 각 trial의 마지막 segment onset | 500-800 ms | P7, P8, O1, O2 |
+| P600 | Final-segment onset for each trial | 500-800 ms | P7, P8, O1, O2 |
 
-P600을 표적 명사 onset의 500-800 ms에서 측정하면 다음 segment onset과 겹치므로 기본 분석에서 사용하지 않습니다. 마지막 segment는 현재 자극에서 술어이며, XDF에 기록된 모든 `WORD_ONSET`/`TARGET_ONSET` 중 가장 큰 `segment_position`으로 확정합니다.
+Measuring the P600 from 500-800 ms after target-noun onset would overlap the onset of the next segment, so that definition is not used in the primary analysis. In the current stimuli, the final segment is the predicate. It is identified as the largest `segment_position` among all `WORD_ONSET` and `TARGET_ONSET` markers recorded in the XDF file.
 
-EPOC X에는 Cz/Pz가 없으므로 centro-parietal ERP를 직접 측정할 수 없습니다. 기본 ROI는 사용 가능한 후방 전극으로 제한한 장비 적응형 ROI이며, 최종 보고서에서 이 제약을 명시해야 합니다.
+EPOC X does not include Cz or Pz, so centro-parietal ERPs cannot be measured directly. The default ROI is a device-adapted ROI limited to the available posterior electrodes. This limitation must be reported in the final results.
 
-## 3. 조건 contrast
+## 3. Condition Contrasts
 
-현재 stimulus manifest는 다음 2x2 정의를 사용합니다.
+The current stimulus manifest uses the following 2x2 definitions:
 
-| 조건 | semantic fit | grammar |
+| Condition | Semantic fit | Grammar |
 |---|---|---|
 | SET_A | low | normal |
 | SET_B | low | violation |
 | SET_C | high | violation |
 | SET_D | high | normal |
 
-참가자별 기술 contrast는 다음과 같습니다.
+Participant-level descriptive contrasts are defined as:
 
 ```text
 semantic = mean(A, B) - mean(C, D)
@@ -51,53 +51,49 @@ grammar = mean(B, C) - mean(A, D)
 interaction = (B - A) - (C - D)
 ```
 
-N400은 음전위가 위로 표시되며, `semantic`이 음수일 때 low-fit 조건이 더 음성이라는 뜻입니다. 코호트 CLI는 소표본에서 자동 유의성 검정을 하지 않고 개인값, 평균, 표준편차, 부호 일치도와 leave-one-participant-out 평균만 기록합니다.
+The N400 uses a negative-up convention, so a negative `semantic` contrast means that low-fit conditions are more negative. For this small sample, the cohort CLI does not automatically perform significance tests. It records individual values, the mean, standard deviation, sign consistency, and leave-one-participant-out means.
 
-## 4. 현재 고정 설정
+## 4. Currently Frozen Settings
 
-모든 값은 `config/analysis.toml`에 있습니다.
+All values are defined in `config/analysis.toml`.
 
-- sampling rate: 128 Hz; 상향 resampling하지 않음
-- filter: 0.1-30 Hz, zero-phase FIR
-- reference: 14채널 average reference
-- epoch: -200~1000 ms
-- baseline: -200~0 ms
-- epoch reject: EEG peak-to-peak 250 uV 초과
-- flat reject: peak-to-peak 0.5 uV 미만
+- Sampling rate: 128 Hz; no upsampling
+- Filter: 0.1-30 Hz, zero-phase FIR
+- Reference: 14-channel average reference
+- Epoch: -200 to 1000 ms
+- Baseline: -200 to 0 ms
+- Epoch rejection: EEG peak-to-peak greater than 250 uV
+- Flat rejection: peak-to-peak below 0.5 uV
 
-`250 uV` artifact 기준과 후방 ROI는 현재 데이터의 조건 효과를 검정하기 전에 만든 **잠정 분석 규칙**입니다. 남은 참가자 수집 중 임계값을 참가자별로 바꾸면 안 됩니다. 최종 분석 규칙을 변경한다면 이유와 변경 시점을 기록하고, 기존 설정 결과도 sensitivity analysis로 보존합니다.
+The `250 uV` artifact criterion and posterior ROI are **provisional analysis rules** defined before testing condition effects in the current data. Do not change the threshold for individual participants while collecting the remaining sample. If the final analysis rules change, document the reason and timing of the change and retain results from the existing settings as a sensitivity analysis.
 
-EOG 채널이 없고 EEG가 14채널이므로 ICA를 자동 적용하지 않습니다. 눈·근육 artifact는 현재 고정 peak-to-peak 기준과 참가자 QC를 통해 다룹니다. 불량 전극을 수집 기록으로 사전에 확정한 경우에만 `--bad-channel P7`처럼 지정합니다.
+ICA is not applied automatically because the recordings have 14 EEG channels and no EOG channel. Eye and muscle artifacts are handled through the fixed peak-to-peak criterion and participant QC. Specify a channel such as `--bad-channel P7` only when the acquisition record identified that electrode as bad in advance.
 
-영상의 movement 기록은 연습 뒤 본실험 시작 Space 소리를 0으로 두며 XDF의
-`BLOCK_START`에 정렬합니다. `start,end` CSV 입력, P001 휴식 anchor 보정, 원본을
-수정하지 않는 학습 제외 마스크는 [영상 주석 파이프라인](video_annotation_pipeline.md)에
-정리되어 있습니다. 과거 `RUN_START`/`DISPLAY_READY` 후보 결과는 최종 분석에 사용하지
-않습니다.
+Video-coded movement timing uses the Spacebar sound that starts the main experiment after practice as time zero and aligns it to XDF `BLOCK_START`. The [Video Annotation Pipeline](video_annotation_pipeline.md) documents `start,end` CSV input, P001 rest-anchor correction, and the non-destructive exclusion mask for model training. Earlier candidate results based on `RUN_START` or `DISPLAY_READY` are not used in the final analysis.
 
-## 5. 실행
+## 5. Execution
 
-분석 의존성을 한 번 설치합니다.
+Install the analysis dependencies once:
 
 ```bash
 cd emotiv-n400-study
 .venv/bin/python -m pip install -e '.[analysis,dev]'
 ```
 
-모든 participant XDF를 전처리합니다. 기본 스크립트는 이미 처리된 run을 건너뛰므로 새 XDF만 추가한 뒤 그대로 다시 실행할 수 있습니다. 기존 derivative를 의도적으로 다시 만들 때만 `--overwrite`를 사용합니다.
+Preprocess all participant XDF files. By default, the script skips runs that have already been processed, so newly added XDF files can be handled by rerunning the same command. Use `--overwrite` only when intentionally rebuilding existing derivatives.
 
 ```bash
 ./scripts/run_preprocessing.command
 ./scripts/run_preprocessing.command --overwrite
 ```
 
-그다음 코호트 보고서를 생성합니다.
+Then generate the cohort report:
 
 ```bash
 ./scripts/run_cohort_analysis.command
 ```
 
-프로토콜 이탈 참가자를 제외한 sensitivity 결과도 별도로 만들 수 있습니다.
+A separate sensitivity result can exclude participants with protocol deviations:
 
 ```bash
 .venv/bin/brainviz-cohort \
@@ -106,7 +102,7 @@ cd emotiv-n400-study
   --exclude P001
 ```
 
-observer timer 기준이 확정된 뒤 movement 중첩 epoch를 제외한 sensitivity 보고서를 생성할 수 있습니다.
+After the observer-timer reference is finalized, generate a sensitivity report that excludes epochs overlapping movement:
 
 ```bash
 .venv/bin/brainviz-cohort \
@@ -115,13 +111,13 @@ observer timer 기준이 확정된 뒤 movement 중첩 epoch를 제외한 sensit
   --exclude-observer-overlap block_start
 ```
 
-영상 CSV가 확정된 뒤 전처리와 학습용 epoch 표를 한 번에 만들려면 다음을 실행합니다.
+After finalizing the video CSV files, generate preprocessing derivatives and training-ready epoch tables in one run:
 
 ```bash
 ./scripts/run_model_ready_pipeline.command analysis-v001 video-v001
 ```
 
-## 6. 참가자별 출력
+## 6. Participant-Level Outputs
 
 ```text
 data/derivatives/preprocessing/sub-P003/ses-S001/eeg/
@@ -134,20 +130,20 @@ data/derivatives/preprocessing/sub-P003/ses-S001/eeg/
   *_erp_waveforms.tsv
   *_preprocessing_qc.json
   *_preprocessing_qc.png
-  *_observer_epoch_overlaps.tsv  # observer 기록이 있을 때만
+  *_observer_epoch_overlaps.tsv  # only when observer records exist
 ```
 
-QC JSON에는 원본 XDF, 분석 설정, stimulus manifest의 SHA-256을 기록하므로 어떤 입력과 설정으로 derivative를 만들었는지 확인할 수 있습니다.
+The QC JSON records SHA-256 hashes for the source XDF, analysis configuration, and stimulus manifest, allowing each derivative to be traced to its exact inputs and settings.
 
-## 7. 현재 자료 상태
+## 7. Current Data Status
 
-- P001: XDF와 120 main trial 존재. 휴식 진행 방식이 현재 자동 20초 방식과 다르므로 protocol deviation으로 기록
-- P002: events TSV만 있고 XDF가 없어 EEG 분석에서 제외
-- P003: XDF와 120 main trial 존재
-- P004: XDF와 120 main trial 존재; P003보다 artifact 비율이 높음
+- P001: XDF and 120 main trials are present. The rest-break procedure differed from the current automatic 20-second procedure and is recorded as a protocol deviation.
+- P002: Only the events TSV is present; no XDF is available, so the participant is excluded from EEG analysis.
+- P003: XDF and 120 main trials are present.
+- P004: XDF and 120 main trials are present; the artifact proportion is higher than for P003.
 
-P001 포함 결과를 기본 기술 보고서에 표시하되, P001 제외 sensitivity 결과도 함께 보존합니다. 최종 참가자 포함/제외는 조건별 ERP를 보고 정하지 않고, XDF 완전성 및 사전에 고정한 artifact 기준으로 결정합니다.
+The primary descriptive report includes P001, while a sensitivity result excluding P001 is retained separately. Final participant inclusion and exclusion must be based on XDF completeness and the preregistered artifact criteria, not on observed condition-specific ERPs.
 
-## 8. 아직 포함하지 않는 단계
+## 8. Steps Not Yet Included
 
-LLM surprisal과 semantic-fit 계산은 모델·tokenizer·점수 정의를 먼저 확정해야 하므로 현재 전처리 코드에 임의 구현하지 않았습니다. 추후 stimulus metric 표를 `trial_id`로 `_trial_features.tsv`에 결합하고, 참가자와 item을 구분한 단순 trial-level 모델에서 사용합니다. 현재 소표본에는 raw EEG 딥러닝이나 고차원 layer-wise encoding을 적용하지 않습니다.
+Language-model surprisal and semantic-fit calculations are not implemented arbitrarily in the current preprocessing code because the model, tokenizer, and scoring definitions must first be frozen. A future stimulus-metric table will be joined to `_trial_features.tsv` by `trial_id` and used in a simple trial-level model that distinguishes participants and items. Raw-EEG deep learning and high-dimensional layer-wise encoding are not applied to the current small sample.
